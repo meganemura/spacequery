@@ -2,17 +2,14 @@
 
 [English](README.md)
 
-spacequery は、コーディングエージェントに開発者の機械 1 台の現在の見取り図を渡す。
-エージェントは git、GitHub、プロセス、terminal session、worktree の道具をすでに呼べる。
-しかし、それぞれの道具が見せるのは一部分である。
-編集する前、server を起動する前、pull request を開く前、止まった作業を引き継ぐ前に、エージェントは機械とリポジトリを誰が何に使っているかを知る必要がある。
+spacequery は、開発マシンの現在の状態をコーディングエージェントがまとめて把握できるようにする。
+git、GitHub、プロセス管理、ターミナルセッション、worktree の各ツールを個別に使っても、わかるのはそれぞれの担当範囲だけだ。
+ファイルの編集、サーバーの起動、プルリクエストの作成、作業の引き継ぎに先立ち、誰が何のためにマシンやリポジトリを使っているのかを知る必要がある。
 
-spacequery はその問いに答える。
-既存の状態源を観測し、その行を新しい in-memory SQLite database で結合し、結果を印字して終了する。
-**provider** は spacequery が観測する状態源である。
-たとえば herdr、git、ghq、mise、gh、Docker、lsof、polylinedb、session の記録、headsign の file、runtag の job file が provider になる。
-spacequery は provider を読む。
-provider の状態は変えない。
+spacequery は実行のたびにメモリ上に SQLite データベースを作り、各情報源から読み取った行を結合して結果を表示し、終了する。
+各情報源をプロバイダーと呼ぶ。
+たとえば herdr、git、ghq、mise、Homebrew、gh、Docker、lsof、polylinedb、セッションの記録、headsign のファイル、runtag のジョブファイル、firstlight の実行状態が該当する。
+情報は読み取るだけで、元の状態は変更しない。
 
 ```sh
 spacequery here
@@ -23,6 +20,14 @@ spacequery watch in-dir --until empty
 spacequery doctor
 spacequery --help
 ```
+
+## ターミナルでの閲覧
+
+`spacequery ui` でターミナルに Tables、Queries、Reports を開く。
+Reports には `spacequery work` と同じセクションが並ぶ。
+列や SQL を確認し、関連するテーブルやクエリをたどってから、`r` を押すとデータを取得できる。
+結果にはプロバイダーの状態と観測時刻も含まれる。
+詳しくは[キー操作と対象範囲のルール](skills/spacequery/references/ui.md)を参照。
 
 ## 最初の使い方
 
@@ -95,17 +100,20 @@ spacequery が何で、なぜ役に立ち、どう導入し、次に何を読む
 
 ## 必要なもの
 
-spacequery には Node 24.10 以降が要る。
-build と ad hoc SQL の解決が `node:sqlite` の `setAuthorizer` を使うためである。
+Node 24.10 以降が必要だ。
+ビルド時と任意の SQL の解析時に `node:sqlite` の `setAuthorizer` を使うためである。
 
-spacequery に観測させたい道具を `PATH` に置く。
-対象は `herdr`、`git`、`ghq`、`mise`、ログイン済みの `gh`、`docker`、`lsof`、`pd` である。`bd` は明示的な legacy beads query だけで使う。
-`polylinedb` provider は既定で help list に表示されない。`~/.config/spacequery/config.json` で有効にできる。名前を指定した query は provider が無効でも実行する。
-headsign rows は file から来るので、`PATH` 上の command は要らない。
-session rows は `~/.claude` と `~/.codex` の記録から来る。
-pane と session の結合には、herdr の Claude Code integration と Codex integration が要る。
-runtag rows は `$XDG_DATA_HOME/runtag/jobs/`（未設定なら `~/.local/share/runtag/jobs/`）の file から来る。
-[runtag](https://github.com/meganemura/runtag)（[npm](https://www.npmjs.com/package/runtag)）がその job を記録する。spacequery はその file を読む。
+調べたいツールを `PATH` に追加する。
+対象は `herdr`、`git`、`ghq`、`mise`、`brew`、ログイン済みの `gh`、`docker`、`lsof`、`pd` で、`bd` は旧来の beads クエリを明示的に指定した場合にだけ使う。
+`spacequery --help` は簡易一覧を、`spacequery --help --all` は有効なクエリの全一覧を表示する。
+`beads`、`brew`、`firstlight`、`headsign`、`polylinedb`、`runtag` は `~/.config/spacequery/config.json` で有効にするまで一覧には表示されないが、名前を指定すれば実行できる。
+headsign はファイルから読み取るため、`PATH` にコマンドを追加する必要はない。
+セッション情報は `~/.claude` と `~/.codex` の記録から取得する。
+ペインとセッションを関連付けるには、herdr の Claude Code 連携と Codex 連携が必要だ。
+
+[runtag](https://github.com/meganemura/runtag)（[npm](https://www.npmjs.com/package/runtag)）が記録したジョブは `$XDG_DATA_HOME/runtag/jobs/`（既定では `~/.local/share/runtag/jobs/`）から読み取る。
+[firstlight](https://github.com/meganemura/firstlight)（[npm](https://www.npmjs.com/package/firstlight)）がチェックの実行ごとに書き込む状態は `$XDG_STATE_HOME/firstlight/`（既定では `~/.local/state/firstlight/`）から読み取る。
+`running-checks` で稼働中の監視プロセスのもとで実行中のチェックを、`latest-check-runs` でリポジトリごとの直近の結果を確認できる。
 
 ## runtag job を待つ
 
